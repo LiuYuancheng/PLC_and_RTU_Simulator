@@ -22,3 +22,5 @@ The implementation consists of two main components:
 ------
 
 ### 1. Project Introduction
+
+[Shokirjon Ismoilov](https://www.linkedin.com/in/shokirjon-ismoilov-177625224/)
