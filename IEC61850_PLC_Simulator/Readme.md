@@ -17,10 +17,31 @@ The implementation consists of two main components:
 
 **Table of Contents** 
 
-
+[TOC]
 
 ------
 
 ### 1. Project Introduction
 
-[Shokirjon Ismoilov](https://www.linkedin.com/in/shokirjon-ismoilov-177625224/)
+There are several different type of good Python IEC61850 lib such as the [MZ-libiec61850](https://github.com/mz-automation/libiec61850) or [iec61850](https://pypi.org/project/iec61850/) which provides the full or part function of the IEC61850 MMS communication, but most of the them needs the  C/C++ or require platform-specific development environments, compilers, SDKs, or additional dependencies. This can make them less convenient when the primary objective is to quickly deploy a lightweight protocol simulator across different cyber-range nodes or virtual machines. 
+
+The main objective of this project is to implement the MMS communication protocol from scratch using Python's standard library, for building the software based cyber twin system, allowing the PLC/IED simulation program to use its MMS server and client function to connection on , enabling two-way communication on Windows, Linux and macOS based VM without requiring external IEC 61850 libraries, C++ compilers or specialized protocol SDKs. The use case of the server and client module integrated in each components in the cyber twin system is shown in the below diagram:
+
+![](doc/img/s_02.png)
+
+As part of software based PLC simulation Library, the lib module need to provide below features: 
+
+- **Dependency-free implementation:** Use Python standard libraries such as `socket`, `struct`, `threading` and `socketserver`. 
+- **Cross-platform compatibility:** Support Windows, Linux and macOS.
+- **MMS Client-server architecture:** Provide both MMS client and MMS server implementations.
+- **IEC 61850 data access:** Support reading and writing IED data attributes from internal (process level) and external (network level). 
+- **IED simulation:** Provide an internal data model for simulating IEC61850 logical devices and logical node attributes.
+- **Protocol transparency:** Construct and decode protocol messages directly using BER encoding and parsing.
+- **Concurrent communication:** Allow multiple clients to connect to the server through independent threads.
+
+>  Important note : the library implements a subset of the IEC 61850 MMS communication stack. It is not a complete IEC 61850 implementation covering all IEC 61850 services and profiles.
+
+
+
+
+
