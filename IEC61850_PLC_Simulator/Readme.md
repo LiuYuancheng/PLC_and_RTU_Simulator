@@ -43,5 +43,68 @@ As part of software based PLC simulation Library, the lib module need to provide
 
 
 
+------
 
+### 2. IEC 61850 MMS Protocol Background Knowledge
+
+The IEC 61850 is an international standard series developed for communication and automation in electrical power utility systems, particularly substations. An important feature of IEC 61850 is its standardized the information model. Instead of exposing device parameters only as vendor-specific registers or memory addresses, an IEC 61850-compatible IED organizes its information into logical devices, logical nodes, data objects and data attributes. So the OT devices with the IEC61850 supported provide a consistent way for the other client applications, such as SCADA systems and engineering tools, to access information from different devices.
+
+#### 2.1 IEC 61850 MMS Protocol Packet Structure
+
+The Manufacturing Message Specification (MMS defined in IEC 61850-8-1) protocol is used for client–server communication between substation devices (such as IEDs, RTUs, and SCADA gateways) over an Ethernet / TCP/IP network. Unlike time-critical GOOSE or Sampled Values (which map directly to Layer 2 Ethernet), MMS runs over the full ISO/OSI protocol stack on top of TCP/IP (typically on TCP port 102). the main packet structure is shown below:
+
+![](doc/img/s_03.png)
+
+The main layer's function of a IEC61850 MMS is shown below:
+
+| **Layer / Header**                | **Typical Size** | **Key Bytes & Bits Usage**                                   |
+| --------------------------------- | ---------------- | ------------------------------------------------------------ |
+| **Session Layer** (ISO 8327)      | Variable         | Uses ASN.1 / ISO 8327 encoding (e.g., `CN` Connect, `AC` Accept, or Give Token / Data Transfer markers) to manage session state |
+| **Presentation Layer** (ISO 8823) | Variable         | Negotiates abstract/transfer syntax (ASN.1 Basic Encoding Rules — BER) and wraps the MMS APDU |
+| **MMS PDU** (ISO 9506)            | Variable         | Encoded in ASN.1 BER TLV (Tag – Length – Value): **Tag byte**: Class (2 bits: Universal/Application/Context/Private), **P/C bit** (1 bit: `0` = Primitive, `1` = Constructed), **Tag Number** (5 bits, or multi-byte if `11111`) ,  **Length byte(s)**: Short form (`bit 7 = 0`, 7-bit length) or Long form (`bit 7 = 1`, lower 7 bits = number of subsequent length bytes),  **Value**: MMS service PDU (e.g., `initiate`, `read`, `write`, `informationReport`) and data values |
+
+When we capture a IEC61850 MMS's parameter data read message (read the value of `GGIO1$SP$IntSP1$setVal` ) from a device: 
+
+![](doc/img/s_04.png)
+
+For the MMS section, below is the detail functions: 
+
+| PCAP Section                                                 | Functional Role                 | Wire/Encoding Behaviour                                      |
+| ------------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------ |
+| MMS `confirmed-RequestPDU`                                   | Confirmed client request        | ASN.1 BER context-constructed tag for a service expecting a response |
+| MMS `invokeID: 11`                                           | Request/response correlation ID | Matches this `Read` request (`11`) to its corresponding `confirmed-ResponsePDU` (`invokeID: 11`) |
+| MMS `confirmedServiceRequest: read (4)`                      | Service type selector           | Selects MMS **Read** service (tag `4`) to read data attributes from an IED |
+| MMS `domain-specific` (`IED1LD0` / `GGIO1$SP$IntSP1$setVal`) | Target IEC 61850 data object    | Identifies logical device `IED1LD0` and item `GGIO1$SP$IntSP1$setVal` (setpoint value in `GGIO1`, `SP` functional constraint) |
+
+#### 2.2 IEC 61850 MMS Data Model
+
+The IEC 61850 information model uses a hierarchical structure to represent the functions and data of an electrical device. Such as the GGIO value in the previous section data reading example: 
+
+![](doc/img/s_05.png)
+
+The main elements include:
+
+- **Logical Device (LD):** Represents a functional grouping of information within an IED. An IED may contain one or more logical devices.
+- **Logical Node (LN):** Represents a specific function or functional component within a logical device. Examples include measurement, protection, control and general I/O functions.
+- **Data Object (DO):** Represents a group of related information associated with a logical node.
+- **Data Attribute (DA):** Represents an individual value or property within a data object, such as a measurement, status, description or configuration parameter.
+
+The different logic node, the function main function and representation are: 
+
+**XCBR** (Circuit Breaker) , **XSWI** (Switch / Disconnector),  **MMXU** (Measurement), **PDIF**(Differential Protection), **PTOC** (Time Overcurrent Protection), **PDIS** (Distance Protection), **PSCH** (Protection Scheme Communication) , **RBRF** (Breaker Failure Protection), **GAPC** (Generic Automatic Process Control), **LPHD** (Physical Device Information), **LLN0** (Logical Node Zero), **GGIO** (**Generic Process I/O** logical node)
+
+
+
+------
+
+
+
+
+
+
+
+Related Reference : 
+
+- https://softwaretoolbox.com/resources/what-is-iec61850
+- https://www.typhoon-hil.com/documentation/typhoon-hil-software-manual/References/iec_61850_mms_protocol.html
 
