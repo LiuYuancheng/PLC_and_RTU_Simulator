@@ -708,6 +708,7 @@ class Iec61850MmsServer(socketserver.ThreadingTCPServer):
         return self.model
 
     def getParamterVal (self, iedName, item):
+        """Return the (type, value) of the paramer."""
         if iedName not in self.modelDict.keys(): return None
         if item not in self.modelDict[iedName].keys(): return None
         return self.model.read(iedName, item)

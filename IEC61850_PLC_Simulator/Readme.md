@@ -25,9 +25,18 @@ The implementation consists of two main components:
 
 There are several different type of good Python IEC61850 lib such as the [MZ-libiec61850](https://github.com/mz-automation/libiec61850) or [iec61850](https://pypi.org/project/iec61850/) which provides the full or part function of the IEC61850 MMS communication, but most of the them needs the  C/C++ or require platform-specific development environments, compilers, SDKs, or additional dependencies. This can make them less convenient when the primary objective is to quickly deploy a lightweight protocol simulator across different cyber-range nodes or virtual machines. 
 
-The main objective of this project is to implement the MMS communication protocol from scratch using Python's standard library, for building the software based cyber twin system, allowing the PLC/IED simulation program to use its MMS server and client function to connection on , enabling two-way communication on Windows, Linux and macOS based VM without requiring external IEC 61850 libraries, C++ compilers or specialized protocol SDKs. The use case of the server and client module integrated in each components in the cyber twin system is shown in the below diagram:
+The main objective of this project is to implement the MMS communication protocol from scratch using Python's standard library, for building the software based cyber twin system, allowing the PLC/IED simulation program to use its MMS server and client function to connection on , enabling two-way communication on Windows, Linux and macOS based VM without requiring external IEC 61850 libraries, C++ compilers or specialized protocol SDKs. 
+
+#### 1.1 MMS Client-Server for Cyber Twin
+
+MMS is an application-layer messaging protocol originally standardized in ISO 9506. In IEC 61850 systems (such as a cyber twin system), it provides services that allow client applications to access and manage data exposed by an IED server. The use case of the server and client module integrated in each components in the cyber twin system is shown in the below diagram:
 
 ![](doc/img/s_02.png)
+
+- **MMS Server:** Runs on an IED or virtual IED and exposes its logical devices, data objects and attributes.
+- **MMS Client:** Runs on a SCADA system, HMI, engineering workstation or another application that needs to access the IED's information.
+
+#### 1.2 Lib Main Features and Functions 
 
 As part of software based PLC simulation Library, the lib module need to provide below features: 
 
@@ -63,7 +72,7 @@ The main layer's function of a IEC61850 MMS is shown below:
 | **Presentation Layer** (ISO 8823) | Variable         | Negotiates abstract/transfer syntax (ASN.1 Basic Encoding Rules — BER) and wraps the MMS APDU |
 | **MMS PDU** (ISO 9506)            | Variable         | Encoded in ASN.1 BER TLV (Tag – Length – Value): **Tag byte**: Class (2 bits: Universal/Application/Context/Private), **P/C bit** (1 bit: `0` = Primitive, `1` = Constructed), **Tag Number** (5 bits, or multi-byte if `11111`) ,  **Length byte(s)**: Short form (`bit 7 = 0`, 7-bit length) or Long form (`bit 7 = 1`, lower 7 bits = number of subsequent length bytes),  **Value**: MMS service PDU (e.g., `initiate`, `read`, `write`, `informationReport`) and data values |
 
-When we capture a IEC61850 MMS's parameter data read message (read the value of `GGIO1$SP$IntSP1$setVal` ) from a device: 
+When we capture a IEC61850 MMS's parameter data read message (read the value of `GGIO1$SP$IntSP1$setVal` ) from a device used the communication module: 
 
 ![](doc/img/s_04.png)
 
@@ -96,6 +105,123 @@ The different logic node, the function main function and representation are:
 
 
 ------
+
+### 3. Design of Virtual IEC61850 MMS PLC Simulator
+
+This section presents the detailed design of the Virtual IEC61850 MMS PLC Simulator, including its IEC61850 MMS communication modules and integration with an OT cyber-twin environment.
+
+#### 3.1 Main MMS Basic Function Modules Design 
+
+The communication lib provides below basic functions : 
+
+**3.1.1 BER encoding and decoding** 
+
+The ASN.1 Basic Encoding Rules (BER), which are used to encode and decode MMS protocol messages to support short-form and long-form BER lengths and provides recursive protocol parsing through nested TLV(Tag-Length-Value) structures.
+
+- `tlv()` : Construct (encode) BER Tag-Length-Value elements. 
+- `parse_tlv()` / `parse_all()` : Decode single or multiple BER element.
+- `dig()` : Navigate through nested BER structures. 
+- `enc_int()` : Encode integers using BER two's complement representation
+
+**3.2 MMS data type conversion**
+
+Function to conversion between Python data types and MMS data representations : 
+
+- `normalize_type()`: Normalizes type aliases such as `int`, `float32`, `str` and `octet-string`.
+- `types_compatible()`: Checks whether two MMS types are compatible.
+- `encode_data()`: Converts Python values into MMS BER Data elements.
+- `decode_data()`: Converts MMS Data elements into Python values.
+- `format_value()`: Formats values for logging and display.
+- `parse_value()`: Converts command-line text into typed Python values.
+
+**3.3 Session, Presentation and ACSE (X.227)**
+
+Function implement the protocol layers responsible for establishing, maintaining and releasing MMS communication: 
+
+- **Session layer** : Support MMS operations include `CONNECT`, `ACCEPT`, `DATA`, `FINISH`, `DISCONNECT`
+- `build_cp_type()` :  Presentation layer CP-type (connect request) carrying the ACSE AARQ (Association request).
+- `build_cpa_type()` : Presentation layer CPA-type (connect accept) carrying the ACSE AARE (Association response).
+- `build_pres_data()` : Presentation layer user-data (context id 3 = MMS) with the ACSE  RLRQ(Release request).
+- `build_pres_acse()` : Presentation layer user-data (context id 1 = ACSE) with RLRQ/RLRE(Release response).
+
+**3.4 MMS association negotiation**
+
+Functions implements the MMS Initiate Request and Initiate Response with the default communication parameters setting Maximum MMS PDU ( 64,000 bytes), Outstanding requests (10) , Nesting level(5). 
+
+**3.4 IED data model**
+
+The core of the server-side data objects implementation.
+
+- **Main classes** : `Transport`, `MmsError`, `MmsAccessError`, `IedModel`, `MmsHandler` and `Iec61850MmsServer`.
+- **IedModel** : Each data model contains found elements (`item_name` , `data_type`, `initial_value`, `writable_permission`) which support thread-safe data access through `threading.RLock ` and data type compatibility checking. 
+- **MmsHandler** : The request handler uses Python's `socketserver.BaseRequestHandler` manages individual client connections ()
+
+#### 3.2 MMS Client and Server Module Design  
+
+The MMS server and client are wrapper modules of the basic function to provide the IEC61850 data exchange in software function call level, the work flow is shown below. The server object will run in a sub thread of each IED module and the client can run in the main thread of each console thermal or HMI to periodically fetch the data from the server. 
+
+![](doc/img/s_06.png)
+
+**3.2.1 IEC61850 MMS Server Module**
+
+The server class provides the external server interface, it stand up a fake IED exposing a domain / variable data model (Default model includes standard `LLN0` variables `vendor`, `swRev`, `Beh$stVal`) and  added the Standard IEC 61850 data-access error codes returned per variable. The functions include:
+
+| Method                           | Function                                                     |
+| -------------------------------- | ------------------------------------------------------------ |
+| `addModel()`                     | Register an IED and initialize standard attributes (iedName, venderName='IDE_Simulator', version='0.0.1', state=1) |
+| `addLogicNode()`                 | Add an IED variable (iedName, item, mms_type, value, writable=False) |
+| `startService()`/`stopService()` | Start/Stop the MMS server.                                   |
+| `getIDEModelObj()`               | Retrieve the internal IED model                              |
+| `getParamterVal()`               | Retrieve a variable value (type, value)                      |
+| `setParamterVal()`               | Update a variable value.                                     |
+
+**3.2.2 IEC61850 MMS Client Module**
+
+The  client implements the data fetching interface and is designed as a reusable plug-in component that can be embedded into other Python applications. The current client API provides below primary functions:
+
+| Method            | Function                                                     |
+| ----------------- | ------------------------------------------------------------ |
+| `connect()`       | Establish TCP connection and MMS association                 |
+| `read()`          | Read one IED variable with the input (domain, item)          |
+| `read_many()`     | Read multiple IED variables with the input [(domain, item), ...] |
+| `write()`         | Write one IED variable with the input (domain, item, mms_type, value). |
+| `write_auto()`    | Write a value with automatic data type detection with the input (domain, item, text, mms_type=None) |
+| `get_domains()`   | Retrieve logical device names                                |
+| `get_variables()` | Retrieve variables in a domain                               |
+| `close()`         | Gracefully release the MMS association                       |
+
+
+
+#### 3.3 PLC Simulator Framework Cyber-Twin Integration
+
+The PLC Simulator Framework runs on virtual machines (VMs) and emulates the functions and communication interfaces of industrial PLCs, IEDs and RTUs within the Level 1 OT Controller LAN. The framework connects the simulated electrical equipment in the Level 0 Physical World Simulator with the SCADA and engineering applications at Level 2. It continuously retrieves simulated electrical signals from sensors, Merging Units (MUs), meters and other field devices through UDP-based communication. Based on the received data, the simulated controllers execute predefined control logic and update the operating states of the corresponding electrical equipment.
+
+The cyber twin integration is organized into three main components: Communication Modules and Data Exchange Buses, IED/PLC/RTU Station Simulator , and Automatic Control Sequence and Ladder Logic Modules shown in the below diagram : 
+
+![](doc/img/s_07.png)
+
+**3.3.1 Communication Modules and Data Exchange Buses**
+
+The Communication Module handles external data exchange and real-time interfacing among the different OT levels of the Cyber Twin in three simulated different buses (Process, Station and SCADA) and two protocol (UDP-based SV and IEC61850 MMS)
+
+- **UDP-based Simulated SV Signal Exchange – Process Bus** : The simulated process bus connects the Level 0 Physical World Simulator with the Level 1 IED, PLC and RTU simulator instances. The Physical World Simulator provides simulated electrical signals, including voltage, current, equipment status and other measurement values, through a UDP server. The virtual IED/PLC/RTU devices run corresponding UDP SV clients to receive these simulated signals. They can also send control-related messages through the same simulated process-bus interface to update the states of physical equipment, such as circuit breakers, contactors and relays.
+- **IEC 61850 MMS Communication – Station Bus** : IEC 61850 MMS provides the data exchange mechanism among the Level 1 controller devices. At the simulated station bus, PLCs and RTUs can access data exposed by other controller devices and issue permitted control commands. The MMS server running on each device exposes its data model and supported attributes, while the MMS client accesses information from other devices.
+- **IEC 61850 MMS Communication – SCADA Bus** : IEC 61850 MMS provides the data exchange mechanism  between the Level 1 controller devices and the Level 2 control applications. At the simulated SCADA bus, the SCADA HMI and engineering workstations operate as MMS clients. They connect to the MMS servers hosted by the Level 1 PLC/IED/RTU devices to retrieve measurement values, monitor equipment status and send supported control commands.
+
+
+
+
+
+
+
+
+
+The system contents 3 main components : 
+
+- **Communication Module and data exchange buses** : This component handles all external data exchange and real-time interfacing tasks among level0 to level 3 OT environment. As show in the orange part, the module include the UPD simulated Sampled Value(SV) I/O signal exchange section in the simulated process bus (in Green Team network of the cyber twin), and the IEC61850 MMS data exchange in the simulated Station bus and the SCADA Bus  (in Blue Team network of the cyber twin)
+- **IED/PLC/RTU Station Simulation Framework** : As the core of the system running in VM as a level1 OT Controller device, As show in the green section of the diagram, the virtual IED/PLC/RTU station will get the simulated SV data from the physical world simulator, Run the internal control logic/sequence then send the state modify command (such as close a breaker) to the physical world simulation module. The IED simulator is the basic unit to collect data and auto control the components, For the data flow there are 4 level of data exchange: all the IED, RTU and PLC can connect the to process bus to fetch the SV data and set the state of physical device. In Simulated station bus, the PLC/ RTU can fetch data and set state of IDE, but IED can only accept control command from PLC and RTU, PLC can fetch data and set state of the RTU, but RTU can only accept control command from the PLC, each RTU can share data with each other (but not control) in the station bus. All the control terminal and HMI can fetch data and send control command to the PLC via the simualted SCADA bus.
+
+- **Auto Control Sequence  and Ladder Logic /Module** : This component we use simple python script interprets  Ladder Logic Diagram plugged in each IED/RTU/PLC to process the data and make changes of the state of the physical world simulator, such as when a IED detected power outage of one of the power link from generator to transformer, it will on the breaker of the backup power linked. The control logic continuously reads the input data, evaluates predefined operating conditions, and updates the corresponding output parameters.
 
 
 
