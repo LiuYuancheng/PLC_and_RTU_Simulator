@@ -202,28 +202,58 @@ The cyber twin integration is organized into three main components: Communicatio
 
 **3.3.1 Communication Modules and Data Exchange Buses**
 
-The Communication Module handles external data exchange and real-time interfacing among the different OT levels of the Cyber Twin in three simulated different buses (Process, Station and SCADA) and two protocol (UDP-based SV and IEC61850 MMS)
+The Communication Module handles external data exchange and real-time interfacing among the different OT levels of the Cyber Twin in three simulated different buses (Process, Station and SCADA) and two protocol (UDP-based SV and IEC61850 MMS) : 
 
 - **UDP-based Simulated SV Signal Exchange – Process Bus** : The simulated process bus connects the Level 0 Physical World Simulator with the Level 1 IED, PLC and RTU simulator instances. The Physical World Simulator provides simulated electrical signals, including voltage, current, equipment status and other measurement values, through a UDP server. The virtual IED/PLC/RTU devices run corresponding UDP SV clients to receive these simulated signals. They can also send control-related messages through the same simulated process-bus interface to update the states of physical equipment, such as circuit breakers, contactors and relays.
 - **IEC 61850 MMS Communication – Station Bus** : IEC 61850 MMS provides the data exchange mechanism among the Level 1 controller devices. At the simulated station bus, PLCs and RTUs can access data exposed by other controller devices and issue permitted control commands. The MMS server running on each device exposes its data model and supported attributes, while the MMS client accesses information from other devices.
 - **IEC 61850 MMS Communication – SCADA Bus** : IEC 61850 MMS provides the data exchange mechanism  between the Level 1 controller devices and the Level 2 control applications. At the simulated SCADA bus, the SCADA HMI and engineering workstations operate as MMS clients. They connect to the MMS servers hosted by the Level 1 PLC/IED/RTU devices to retrieve measurement values, monitor equipment status and send supported control commands.
 
+**3.3.2 IED/PLC/RTU Station Simulation Framework**
+
+The IED/PLC/RTU Station Simulation Framework is the main execution component of the Level 1 OT Controller LAN. Each virtual controller runs in a VM and represents an individual field-control device or station controller in the simulated power grid. The framework consists of the following functional elements:
+
+- **UDP SV Signal I/O Client:** Receives simulated electrical measurements and equipment status from the Level 0 Physical World Simulator through the simulated process bus. It also exchanges the required control signals for updating the physical-world simulation.
+- **IEC 61850 MMS Server:** Exposes the device's logical-node data structure, input measurements, output parameters and equipment status to other MMS clients.
+- **IEC 61850 MMS Client:** Retrieves data from other simulated IEDs, PLCs or RTUs and sends supported control requests through the simulated station or SCADA bus.
+- **Input and Output Parameter Dictionary:** Maintains the internal data attributes used by the communication modules and control logic. It provides a common interface between incoming measurements, internal processing and outgoing control commands.
+- **Control Logic and Data Processing:** Executes the device-specific operating sequence, evaluates input conditions and updates the corresponding output parameters.
+
+The communication and control relationships among the simulated devices are summarized below:
+
+| Communication path        | Data access and control relationship                         |
+| ------------------------- | ------------------------------------------------------------ |
+| Process Bus – IED/RTU/PLC | All controller devices can retrieve simulated SV data and exchange field-device control signals with the Physical World Simulator |
+| Station Bus – PLC to IED  | PLC can retrieve IED data and send control commands; IED accepts control commands from authorized PLC/RTU devices |
+| Station Bus – PLC to RTU  | PLC can retrieve RTU data and send control commands; RTU accepts control commands from the PLC |
+| Station Bus – RTU to RTU  | RTUs can exchange data with each other, but cannot directly control one another |
+| Station Bus – RTU to IED  | RTU can retrieve IED data and send permitted control commands |
+| SCADA Bus – HMI to PLC    | SCADA and engineering clients can retrieve PLC data and send supported control commands |
+
+**3.3.3 Automatic Control Sequence and Ladder Logic Modules**
+
+The Automatic Control Sequence and Ladder Logic Modules provide the control intelligence for the virtual IED, RTU and PLC devices. The project uses Python-based scripts to interpret and execute simplified Ladder Logic Diagrams (LD) and predefined automatic control sequences. The control logic continuously performs the following operations:
+
+![](doc/img/s_08.png)
+
+- **Read input parameters:** Retrieve the latest measurements and status information from the input parameter dictionary. These values may originate from the Physical World Simulator through the UDP process bus or from other controller devices through IEC 61850 MMS.
+- **Evaluate operating conditions:** Execute the configured ladder logic or automatic control sequence to evaluate predefined conditions, interlocks and equipment status.
+- **Update output parameters:** Modify the corresponding output values in the controller's data dictionary when the required operating conditions are satisfied.
+- **Execute control actions:** Send the updated control commands through the simulated process bus to change the state of the corresponding physical equipment in the Physical World Simulator.
+- **Publish updated information:** Make the latest measurement, status and output parameters available through the device's IEC 61850 MMS server for access by other controllers and SCADA applications.
+
+For example, consider a power-generation system in which an IED monitors the electrical connection between a generator and a transformer. If the IED detects a power outage or an abnormal condition on the main power link, its configured control sequence can activate the backup power connection by issuing a breaker operation command. The command is passed to the Physical World Simulator, which updates the corresponding breaker state and the simulated power-flow condition.
 
 
 
+------
 
+### 4. Use Case Example
 
+The PLC simulator has been used in the Power Grid Cyber twin system https://www.linkedin.com/pulse/power-grid-ot-simulation-system-yuancheng-liu-dpplc monitoring system and the battery based energy storage system as shown below:
 
+![](doc/img/s_09.png)
 
-
-The system contents 3 main components : 
-
-- **Communication Module and data exchange buses** : This component handles all external data exchange and real-time interfacing tasks among level0 to level 3 OT environment. As show in the orange part, the module include the UPD simulated Sampled Value(SV) I/O signal exchange section in the simulated process bus (in Green Team network of the cyber twin), and the IEC61850 MMS data exchange in the simulated Station bus and the SCADA Bus  (in Blue Team network of the cyber twin)
-- **IED/PLC/RTU Station Simulation Framework** : As the core of the system running in VM as a level1 OT Controller device, As show in the green section of the diagram, the virtual IED/PLC/RTU station will get the simulated SV data from the physical world simulator, Run the internal control logic/sequence then send the state modify command (such as close a breaker) to the physical world simulation module. The IED simulator is the basic unit to collect data and auto control the components, For the data flow there are 4 level of data exchange: all the IED, RTU and PLC can connect the to process bus to fetch the SV data and set the state of physical device. In Simulated station bus, the PLC/ RTU can fetch data and set state of IDE, but IED can only accept control command from PLC and RTU, PLC can fetch data and set state of the RTU, but RTU can only accept control command from the PLC, each RTU can share data with each other (but not control) in the station bus. All the control terminal and HMI can fetch data and send control command to the PLC via the simualted SCADA bus.
-
-- **Auto Control Sequence  and Ladder Logic /Module** : This component we use simple python script interprets  Ladder Logic Diagram plugged in each IED/RTU/PLC to process the data and make changes of the state of the physical world simulator, such as when a IED detected power outage of one of the power link from generator to transformer, it will on the breaker of the backup power linked. The control logic continuously reads the input data, evaluates predefined operating conditions, and updates the corresponding output parameters.
-
-
+For the detailed 
 
 
 
