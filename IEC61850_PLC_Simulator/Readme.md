@@ -1,16 +1,16 @@
 # Python Virtual PLC/IED Simulator With IEC 61850 MMS Communication Support for OT Cyber Twin Development
 
-**Project Design Purpose** : In this project, I extended my previous [Python-based Virtual PLC/RTU/MU/IED Simulator Library](https://www.linkedin.com/pulse/python-virtual-plc-rtu-simulator-yuancheng-liu-elkgc) by introducing support for the IEC 61850 MMS (Manufacturing Message Specification) communication protocol. The original simulator library provides communication interfaces for industrial control systems using protocols includes `Modbus-TCP`, `Siemens-S7Comm`, `MQTT`, `IEC60870-5-104`, `BACnet`, `OPCUA-TCP` and `IEEE 1815-2021 DNP3.0`. After integrating IEC 61850 MMS communication capabilities, the simulator can expose simulated IED data attributes and exchange measurement, status and control-related information with external SCADA systems, HMI applications and other OT components, then it can be used for developing virtual representations of real-world industrial devices, such as WAGO PLCs (e.g., PFC100 and PFC200 series), within a software-based OT Cyber Twin environment.
+**Project Design Purpose** : In this project, I extended my previous [Python-based Virtual PLC/RTU/MU/IED Simulator Library](https://www.linkedin.com/pulse/python-virtual-plc-rtu-simulator-yuancheng-liu-elkgc) by introducing support for the IEC 61850 MMS (Manufacturing Message Specification) OT communication protocol. The original simulator library provides communication interfaces for industrial control systems simulation using protocols includes `Modbus-TCP`, `Siemens-S7Comm`, `MQTT`, `IEC60870-5-104`, `BACnet`, `OPCUA-TCP` and `IEEE 1815-2021 DNP3.0`. After integrating `IEC 61850 MMS` communication capabilities, the simulator can expose simulated IED data attributes and exchange measurement, status and control-related information with external SCADA systems, HMI applications and other OT components, then it can be used for developing virtual representations of real-world industrial devices, such as WAGO PLCs (e.g., PFC100 and PFC200 series), within a software-based OT Cyber Twin system .
 
 The implementation consists of two main components:
 
 - **IEC 61850 MMS Comm Library** : The library provides the minimal, dependency-free fundamental communication functions required for establishing IEC 61850 MMS client-server associations using Python's standard libraries (`socket` + `struct`). The lib is full compatible for Windows, Linux and macOS and does not require a C/C++ compiler, external IEC 61850 SDK or specialized development toolchain.
-- **PLC/IED Simulator Framework** : The framework provides simulation layer for modelling operational behaviours of industrial OT field devices via VM/Docker. The framework allows multiple virtual OT devices to be instantiated and integrated into a larger OT Cyber Twin environment by processing  IEC 61850 MMS data exchange requests, interface with physical-world simulation modules, and executing the user-defined control logic. 
+- **PLC/IED Simulator Framework** : The framework provides simulation layer for modelling the operational behaviours of industrial OT field devices via VM/Docker. The framework allows multiple virtual OT devices to be instantiated and integrated into a larger OT Cyber Twin environment by processing IEC 61850 MMS data exchange requests, interface with physical-world simulation modules, and executing the user-defined control logic. 
 
 ```python
 # Author:      Yuancheng Liu
 # Created:     2026/11/24
-# Version:     v_0.0.2
+# Version:     v_0.0.3
 # Copyright:   Copyright (c) 2026 Liu Yuancheng
 # License:     MIT License
 ```
@@ -23,28 +23,28 @@ The implementation consists of two main components:
 
 ### 1. Project Introduction
 
-There are several different type of good Python IEC61850 lib such as the [MZ-libiec61850](https://github.com/mz-automation/libiec61850) or [iec61850](https://pypi.org/project/iec61850/) which provides the full or part function of the IEC61850 MMS communication, but most of the them needs the  C/C++ or require platform-specific development environments, compilers, SDKs, or additional dependencies. This can make them less convenient when the primary objective is to quickly deploy a lightweight protocol simulator across different cyber-range nodes or virtual machines. 
+There are several different types of good Python IEC61850 libs such as the [MZ-libiec61850](https://github.com/mz-automation/libiec61850) or [iec61850](https://pypi.org/project/iec61850/) which provides the full or part function of the IEC61850 MMS communication, but most of the them needs the  C/C++ or require platform-specific development environments, compilers, SDKs, or additional dependencies. This can make them less convenient when people wants to quickly deploy a lightweight protocol simulator across different cyber-range nodes or virtual machines. 
 
-The main objective of this project is to implement the MMS communication protocol from scratch using Python's standard library, for building the software based cyber twin system, allowing the PLC/IED simulation program to use its MMS server and client function to connection on , enabling two-way communication on Windows, Linux and macOS based VM without requiring external IEC 61850 libraries, C++ compilers or specialized protocol SDKs. 
+The main objective of this project is to implement the IEC61850 MMS communication protocol from scratch using Python's standard library, for building the software based cyber twin system, allowing the different PLC/RTU/IED/MU simulation program to use its MMS server and client function to connection on , enabling two-way communication on Windows, Linux and macOS based VM without requiring external IEC 61850 libraries, C++ compilers or specialized protocol SDKs.
 
 #### 1.1 MMS Client-Server for Cyber Twin
 
-MMS is an application-layer messaging protocol originally standardized in ISO 9506. In IEC 61850 systems (such as a cyber twin system), it provides services that allow client applications to access and manage data exposed by an IED server. The use case of the server and client module integrated in each components in the cyber twin system is shown in the below diagram:
+MMS is an application-layer messaging protocol originally standardized in ISO 9506. In IEC 61850 systems (such as a digital twin or cyber twin system), it provides services that allow client applications to access and manage data exposed by an IED device ( via MMS server). The use case example of the server and client module integrated in each components in the cyber twin system is shown in the below diagram:
 
 ![](doc/img/s_02.png)
 
-- **MMS Server:** Runs on an IED or virtual IED and exposes its logical devices, data objects and attributes.
+- **MMS Server:** Runs on an IED/PLC/RTU/MU/SensorNode or virtual devices and exposes its logical devices, data objects and attributes to the SCADA network or higher layer wireless network.
 - **MMS Client:** Runs on a SCADA system, HMI, engineering workstation or another application that needs to access the IED's information.
 
 #### 1.2 Lib Main Features and Functions 
 
 As part of software based PLC simulation Library, the lib module need to provide below features: 
 
-- **Dependency-free implementation:** Use Python standard libraries such as `socket`, `struct`, `threading` and `socketserver`. 
-- **Cross-platform compatibility:** Support Windows, Linux and macOS.
-- **MMS Client-server architecture:** Provide both MMS client and MMS server implementations.
+- **Dependency-free implementation:** Only use Python standard libraries such as `socket`, `struct`, `threading` and `socketserver`. 
+- **Cross-platform compatibility:** Support different platforms include Windows, Linux and macOS.
+- **MMS Client-server architecture:** Provide both MMS client and server implementations.
 - **IEC 61850 data access:** Support reading and writing IED data attributes from internal (process level) and external (network level). 
-- **IED simulation:** Provide an internal data model for simulating IEC61850 logical devices and logical node attributes.
+- **IED/PLC simulation:** Provide an internal data model for simulating IEC61850 logical devices and logical node attributes.
 - **Protocol transparency:** Construct and decode protocol messages directly using BER encoding and parsing.
 - **Concurrent communication:** Allow multiple clients to connect to the server through independent threads.
 
@@ -56,15 +56,15 @@ As part of software based PLC simulation Library, the lib module need to provide
 
 ### 2. IEC 61850 MMS Protocol Background Knowledge
 
-The IEC 61850 is an international standard series developed for communication and automation in electrical power utility systems, particularly substations. An important feature of IEC 61850 is its standardized the information model. Instead of exposing device parameters only as vendor-specific registers or memory addresses, an IEC 61850-compatible IED organizes its information into logical devices, logical nodes, data objects and data attributes. So the OT devices with the IEC61850 supported provide a consistent way for the other client applications, such as SCADA systems and engineering tools, to access information from different devices.
+The IEC 61850 is an international standard series developed for communication and automation in electrical power utility systems, particularly substations. An important feature of IEC 61850 is its standardized the information model : Instead of exposing device parameters only as vendor-specific registers or memory addresses, an IEC 61850-compatible IED organizes its information into logical devices, logical nodes, data objects and data attributes. So the OT devices with the IEC61850 supported provide a consistent way for the other client applications, such as SCADA systems and engineering tools, to access information from different devices.
 
 #### 2.1 IEC 61850 MMS Protocol Packet Structure
 
-The Manufacturing Message Specification (MMS defined in IEC 61850-8-1) protocol is used for client–server communication between substation devices (such as IEDs, RTUs, and SCADA gateways) over an Ethernet / TCP/IP network. Unlike time-critical GOOSE or Sampled Values (which map directly to Layer 2 Ethernet), MMS runs over the full ISO/OSI protocol stack on top of TCP/IP (typically on TCP port 102). the main packet structure is shown below:
+The Manufacturing Message Specification (MMS defined in IEC 61850-8-1) protocol is used for client–server communication between substation devices (such as IEDs, RTUs, and SCADA gateways) over an Ethernet / TCP/IP network. Unlike time-critical GOOSE (which map directly to Layer 2 Ethernet), MMS runs over the full ISO/OSI protocol stack on top of TCP/IP (typically on TCP port 102). The main IEC 61850-8-1 MMS packet structure is shown below:
 
 ![](doc/img/s_03.png)
 
-The main layer's function of a IEC61850 MMS is shown below:
+The main layer's function of a IEC61850 MMS is shown below :
 
 | **Layer / Header**                | **Typical Size** | **Key Bytes & Bits Usage**                                   |
 | --------------------------------- | ---------------- | ------------------------------------------------------------ |
@@ -76,7 +76,7 @@ When we capture a IEC61850 MMS's parameter data read message (read the value of 
 
 ![](doc/img/s_04.png)
 
-For the MMS section, below is the detail functions: 
+Data can be down load from this link: [Download PCAP Link](https://github.com/LiuYuancheng/PLC_and_RTU_Simulator/blob/main/IEC61850_PLC_Simulator/doc/IEC61850_rw_example.pcapng) ,  For the MMS section, below is the detail functions: 
 
 | PCAP Section                                                 | Functional Role                 | Wire/Encoding Behaviour                                      |
 | ------------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------ |
@@ -85,9 +85,9 @@ For the MMS section, below is the detail functions:
 | MMS `confirmedServiceRequest: read (4)`                      | Service type selector           | Selects MMS **Read** service (tag `4`) to read data attributes from an IED |
 | MMS `domain-specific` (`IED1LD0` / `GGIO1$SP$IntSP1$setVal`) | Target IEC 61850 data object    | Identifies logical device `IED1LD0` and item `GGIO1$SP$IntSP1$setVal` (setpoint value in `GGIO1`, `SP` functional constraint) |
 
-#### 2.2 IEC 61850 MMS Data Model
+#### 2.2 IEC 61850 MMS Data Object Structure
 
-The IEC 61850 information model uses a hierarchical structure to represent the functions and data of an electrical device. Such as the GGIO value in the previous section data reading example: 
+The IEC 61850 information object model (save in PLC/IED/RTU internal memory) uses a hierarchical structure to represent the functions and data of an electrical device. The detailed structure is shown in the below diagram and we use the GGIO value in the previous section data reading ask an example to mark the function of each section : 
 
 ![](doc/img/s_05.png)
 
@@ -98,9 +98,9 @@ The main elements include:
 - **Data Object (DO):** Represents a group of related information associated with a logical node.
 - **Data Attribute (DA):** Represents an individual value or property within a data object, such as a measurement, status, description or configuration parameter.
 
-The different logic node, the function main function and representation are: 
+The different logic node, the general function and representation are: 
 
-**XCBR** (Circuit Breaker) , **XSWI** (Switch / Disconnector),  **MMXU** (Measurement), **PDIF**(Differential Protection), **PTOC** (Time Overcurrent Protection), **PDIS** (Distance Protection), **PSCH** (Protection Scheme Communication) , **RBRF** (Breaker Failure Protection), **GAPC** (Generic Automatic Process Control), **LPHD** (Physical Device Information), **LLN0** (Logical Node Zero), **GGIO** (**Generic Process I/O** logical node)
+**XCBR** (Circuit Breaker) , **XSWI** (Switch / Disconnector),  **MMXU** (Measurement), **PDIF**(Differential Protection), **PTOC** (Time Overcurrent Protection), **PDIS** (Distance Protection), **PSCH** (Protection Scheme Communication) , **RBRF** (Breaker Failure Protection), **GAPC** (Generic Automatic Process Control), **LPHD** (Physical Device Information), **LLN0** (Logical Node Zero), **GGIO** (Generic Process I/O logical node)
 
 
 
@@ -108,7 +108,9 @@ The different logic node, the function main function and representation are:
 
 ### 3. Design of Virtual IEC61850 MMS PLC Simulator
 
-This section presents the detailed design of the Virtual IEC61850 MMS PLC Simulator, including its IEC61850 MMS communication modules and integration with an OT cyber-twin environment.
+This section presents the detailed design of the Virtual IEC61850 MMS PLC Simulator, including its IEC61850 MMS communication modules and integration with an OT cyber-twin environment. The cyber twin system will follow the ISA-95 architecture and the PLC simulator module will be set in the level 1 : Controller LAN as shown below : 
+
+![](doc/img/s_10.png)
 
 #### 3.1 Main MMS Basic Function Modules Design 
 
@@ -116,7 +118,7 @@ The communication lib provides below basic functions :
 
 **3.1.1 BER encoding and decoding** 
 
-The ASN.1 Basic Encoding Rules (BER), which are used to encode and decode MMS protocol messages to support short-form and long-form BER lengths and provides recursive protocol parsing through nested TLV(Tag-Length-Value) structures.
+The ASN.1 Basic Encoding Rules (BER), which are used to encode and decode MMS protocol messages to support short-form and long-form BER lengths and provides recursive protocol parsing through nested TLV(Tag-Length-Value) structures with below methods : 
 
 - `tlv()` : Construct (encode) BER Tag-Length-Value elements. 
 - `parse_tlv()` / `parse_all()` : Decode single or multiple BER element.
@@ -126,6 +128,19 @@ The ASN.1 Basic Encoding Rules (BER), which are used to encode and decode MMS pr
 **3.2 MMS data type conversion**
 
 Function to conversion between Python data types and MMS data representations : 
+
+```python
+# mapping between Python data types and MMS data representations.
+MMS_TYPE_ALIASES = {
+    'bool': 'boolean', 'boolean': 'boolean',
+    'int': 'integer', 'integer': 'integer',
+    'uint': 'unsigned', 'unsigned': 'unsigned',
+    'float': 'float', 'float32': 'float',
+    'double': 'double', 'float64': 'double',
+    'str': 'string', 'string': 'string', 'visible-string': 'string',
+    'octets': 'octets', 'octet-string': 'octets',
+}
+```
 
 - `normalize_type()`: Normalizes type aliases such as `int`, `float32`, `str` and `octet-string`.
 - `types_compatible()`: Checks whether two MMS types are compatible.
@@ -150,17 +165,19 @@ Functions implements the MMS Initiate Request and Initiate Response with the def
 
 **3.4 IED data model**
 
-The core of the server-side data objects implementation.
+The server-side data objects implementation.
 
 - **Main classes** : `Transport`, `MmsError`, `MmsAccessError`, `IedModel`, `MmsHandler` and `Iec61850MmsServer`.
 - **IedModel** : Each data model contains found elements (`item_name` , `data_type`, `initial_value`, `writable_permission`) which support thread-safe data access through `threading.RLock ` and data type compatibility checking. 
-- **MmsHandler** : The request handler uses Python's `socketserver.BaseRequestHandler` manages individual client connections ()
+- **MmsHandler** : The request handler plugin uses Python's `socketserver.BaseRequestHandler` manages individual client connections, after plug in the server's `model` (IedModel) object must be init. 
 
 #### 3.2 MMS Client and Server Module Design  
 
-The MMS server and client are wrapper modules of the basic function to provide the IEC61850 data exchange in software function call level, the work flow is shown below. The server object will run in a sub thread of each IED module and the client can run in the main thread of each console thermal or HMI to periodically fetch the data from the server. 
+The MMS server and client are wrapper modules of the basic function to provide the IEC61850 MMS data exchange in software function call level, the workflow is shown below. 
 
 ![](doc/img/s_06.png)
+
+The server object will run in a sub thread of each IED/PLC/RTU/MU module and the client can run in the main thread of each console thermal or HMI to periodically fetch the data from or send the parameter change command from or to the server.
 
 **3.2.1 IEC61850 MMS Server Module**
 
@@ -177,11 +194,11 @@ The server class provides the external server interface, it stand up a fake IED 
 
 **3.2.2 IEC61850 MMS Client Module**
 
-The  client implements the data fetching interface and is designed as a reusable plug-in component that can be embedded into other Python applications. The current client API provides below primary functions:
+The client implements the data fetching interface and is designed as a reusable plug-in component that can be embedded into other Python applications. The current client API provides below primary functions:
 
 | Method            | Function                                                     |
 | ----------------- | ------------------------------------------------------------ |
-| `connect()`       | Establish TCP connection and MMS association                 |
+| `connect()`       | Establish TCP connection and MMS association, this function need to be called once before any read or write function. |
 | `read()`          | Read one IED variable with the input (domain, item)          |
 | `read_many()`     | Read multiple IED variables with the input [(domain, item), ...] |
 | `write()`         | Write one IED variable with the input (domain, item, mms_type, value). |
@@ -194,19 +211,19 @@ The  client implements the data fetching interface and is designed as a reusable
 
 #### 3.3 PLC Simulator Framework Cyber-Twin Integration
 
-The PLC Simulator Framework runs on virtual machines (VMs) and emulates the functions and communication interfaces of industrial PLCs, IEDs and RTUs within the Level 1 OT Controller LAN. The framework connects the simulated electrical equipment in the Level 0 Physical World Simulator with the SCADA and engineering applications at Level 2. It continuously retrieves simulated electrical signals from sensors, Merging Units (MUs), meters and other field devices through UDP-based communication. Based on the received data, the simulated controllers execute predefined control logic and update the operating states of the corresponding electrical equipment.
+The PLC Simulator Framework runs on virtual machines (VMs) and simulate the functions and communication interfaces of industrial PLCs, IEDs and RTUs within the Level 1 OT Controller LAN. The framework connects the simulated electrical equipment in the `Level 0 Physical World Simulator` with the SCADA and engineering applications at Level 2. It continuously retrieves simulated electrical signals from sensors, Merging Units (MUs), meters and other field devices through UDP-based communication. Based on the received data, the simulated controllers execute predefined control logic and update the operating states of the corresponding electrical equipment.
 
 The cyber twin integration is organized into three main components: Communication Modules and Data Exchange Buses, IED/PLC/RTU Station Simulator , and Automatic Control Sequence and Ladder Logic Modules shown in the below diagram : 
 
 ![](doc/img/s_07.png)
 
-**3.3.1 Communication Modules and Data Exchange Buses**
+**3.3.1 Communication Modules and Data Exchange Buses Configuration**
 
-The Communication Module handles external data exchange and real-time interfacing among the different OT levels of the Cyber Twin in three simulated different buses (Process, Station and SCADA) and two protocol (UDP-based SV and IEC61850 MMS) : 
+The Communication Module handles external data exchange and real-time interfacing among the different OT levels of the Cyber Twin in three simulated different buses (Process, Station and SCADA) with two protocol (UDP-based SV and IEC61850 MMS) in a cyber twin : 
 
 - **UDP-based Simulated SV Signal Exchange – Process Bus** : The simulated process bus connects the Level 0 Physical World Simulator with the Level 1 IED, PLC and RTU simulator instances. The Physical World Simulator provides simulated electrical signals, including voltage, current, equipment status and other measurement values, through a UDP server. The virtual IED/PLC/RTU devices run corresponding UDP SV clients to receive these simulated signals. They can also send control-related messages through the same simulated process-bus interface to update the states of physical equipment, such as circuit breakers, contactors and relays.
-- **IEC 61850 MMS Communication – Station Bus** : IEC 61850 MMS provides the data exchange mechanism among the Level 1 controller devices. At the simulated station bus, PLCs and RTUs can access data exposed by other controller devices and issue permitted control commands. The MMS server running on each device exposes its data model and supported attributes, while the MMS client accesses information from other devices.
-- **IEC 61850 MMS Communication – SCADA Bus** : IEC 61850 MMS provides the data exchange mechanism  between the Level 1 controller devices and the Level 2 control applications. At the simulated SCADA bus, the SCADA HMI and engineering workstations operate as MMS clients. They connect to the MMS servers hosted by the Level 1 PLC/IED/RTU devices to retrieve measurement values, monitor equipment status and send supported control commands.
+- **IEC 61850 MMS Communication – Station Bus** : IEC 61850 MMS provides the data exchange mechanism among all the Level 1 controller devices. At the simulated station bus, PLCs and RTUs can access data exposed by other controller devices and issue permitted control commands. The MMS server running on each device exposes its data model and supported attributes, while the MMS client accesses information from other devices.
+- **IEC 61850 MMS Communication – SCADA Bus** : IEC 61850 MMS provides the data exchange mechanism  between the Level 1 controller devices and the Level 2 control applications. At the simulated SCADA bus, the SCADA HMI and engineering workstations operate the MMS clients. They connect to the MMS servers hosted by the Level 1 PLC/IED/RTU devices to retrieve measurement values, monitor equipment status and send supported control commands.
 
 **3.3.2 IED/PLC/RTU Station Simulation Framework**
 
@@ -214,7 +231,7 @@ The IED/PLC/RTU Station Simulation Framework is the main execution component of 
 
 - **UDP SV Signal I/O Client:** Receives simulated electrical measurements and equipment status from the Level 0 Physical World Simulator through the simulated process bus. It also exchanges the required control signals for updating the physical-world simulation.
 - **IEC 61850 MMS Server:** Exposes the device's logical-node data structure, input measurements, output parameters and equipment status to other MMS clients.
-- **IEC 61850 MMS Client:** Retrieves data from other simulated IEDs, PLCs or RTUs and sends supported control requests through the simulated station or SCADA bus.
+- **IEC 61850 MMS Client:** Retrieves data from other simulated IEDs, PLCs or RTUs and sends supported control requests through the station bus.
 - **Input and Output Parameter Dictionary:** Maintains the internal data attributes used by the communication modules and control logic. It provides a common interface between incoming measurements, internal processing and outgoing control commands.
 - **Control Logic and Data Processing:** Executes the device-specific operating sequence, evaluates input conditions and updates the corresponding output parameters.
 
@@ -231,7 +248,7 @@ The communication and control relationships among the simulated devices are summ
 
 **3.3.3 Automatic Control Sequence and Ladder Logic Modules**
 
-The Automatic Control Sequence and Ladder Logic Modules provide the control intelligence for the virtual IED, RTU and PLC devices. The project uses Python-based scripts to interpret and execute simplified Ladder Logic Diagrams (LD) and predefined automatic control sequences. The control logic continuously performs the following operations:
+The Automatic Control Sequence and Ladder Logic Modules provide the control intelligence for the virtual IED, RTU and PLC devices. The project uses Python-based scripts to interpret and execute simplified Ladder Logic Diagrams (LD) and predefined automatic control sequences. The control logic continuously performs the following operations :
 
 ![](doc/img/s_08.png)
 
@@ -247,20 +264,132 @@ For example, consider a power-generation system in which an IED monitors the ele
 
 ------
 
-### 4. Use Case Example
+### 4. Use and Configuration Example
 
-The PLC simulator has been used in the Power Grid Cyber twin system https://www.linkedin.com/pulse/power-grid-ot-simulation-system-yuancheng-liu-dpplc monitoring system and the battery based energy storage system as shown below:
+The IEC 61850 MMS PLC Simulator Framework has been integrated into my **Power Grid OT Cyber Twin Simulation System** ([Related project: Power Grid OT Simulation System](https://www.linkedin.com/pulse/power-grid-ot-simulation-system-yuancheng-liu-dpplc)). It is used to simulate the monitoring state of power-generation (different power generators and transformers in the power station) and the battery-based energy storage system (BESS) as shown below : 
 
 ![](doc/img/s_09.png)
 
-For the detailed 
+#### 4.2 Python Modules and Example Programs
+
+The project provides several Python modules and baseline test programs. The below examples demonstrate how to initialize the MMS communication library, implement a virtual PLC/IED server, and develop an HMI connector to read and write device parameters.
+
+| Program File                        | Execution Env | Description                                                  |
+| ----------------------------------- | ------------- | ------------------------------------------------------------ |
+| `src/iec61850MmsComm.py`            | python 3.7+   | Core library implementing IEC61850 MMS client/server APIs used to simulate data and command interactions between PLC/RTU/IED and SCADA software. |
+| `src/iec61850MmsCommTest.py`        | python 3.7+   | This module is the test case program for the IEC61850 library <iec61850MmsComm.py>, it will start a server in sub-thread and init 2 clients to test the internal and external data read and write function. |
+| `src/Log.py`                        | python 3.7+   | Execution log data generation module.                        |
+| `testCase/iec61850PlcServerTest.py` | python 3.7+   | A simple PLC simulation program use the IEC61850 MMS lib module  to simulate a PLC/RTU with one IEC61850 MMS server and one execution logic to handle variable read and changeable value set from client side. |
+| `testCase/iec61850PlcClientTest.py` | python 3.7+   | A simple HMI connector simulation program use the IEC61850 MMS lib module  to start one IEC61850 MMS client to read and write data from the connected IEC61850 MMS server side. |
 
 
 
+#### 4.2 Implement the PLC  Module
+
+To embed an IEC 61850 MMS server into the virtual PLC program. In this example, the MMS server runs in a separate Python thread, while the main PLC thread executes the control logic.
+
+**4.3.1 Initialize the IEC 61850 MMS Server**
+
+The first step is to create a server thread and initialize the MMS server instance. The example below creates a logical device named `IED1LD0`, identifies the simulated device as `WAGO_PFC200`, and registers its data attributes using the predefined `DEFAULT_MODEL` dictionary.
+
+```python
+class Iec61850MmsServerThread(threading.Thread):
+    def __init__(self, ip='0.0.0.0', port=102):
+        threading.Thread.__init__(self)
+        self.server = mmsComm.Iec61850MmsServer(host=str(ip), port=int(port))
+        self.modelName = 'IED1LD0'
+        self.server.addModel(self.modelName, venderName='WAGO_PFC200')
+        # Add all the parameters
+        for item, (mmsType, initVal, writable) in DEFAULT_MODEL[self.modelName].items():
+            self.server.addLogicNode(self.modelName, item, mmsType, initVal, writable)
+
+    def run(self):
+        self.server.startService()
+
+    def getLnVal(self, itemName):
+        return self.server.getParamterVal(self.modelName, itemName)
+
+    def setLnVal(self, itemName, val):
+        self.server.setParamterVal(self.modelName, itemName, val)
+```
+
+**4.3.2 Execute the PLC Control Logic**
+
+After initializing the server thread, the PLC simulator can start its main execution loop. In a real Cyber Twin deployment, the input measurements would be obtained from the Physical World Simulator through the simulated process bus. For this simplified example, random values are generated to represent simulated electrical measurements.
+
+```python
+serverThread = Iec61850MmsServerThread()
+serverThread.start()
+time.sleep(1)
+print("[_] IEC61850MMS server is running ...")
+print("[_] Start the PLC ladder logic loop")
+count = 0
+while True:
+    count += 1
+    print("[_] PLC ladder logic loop %d" % count)
+    time.sleep(0.2)
+    # Simulate PLC read IED sensor value from real physical device
+    num1 = round(random.uniform(0, 100), 1)
+    num2 = round(random.uniform(0, 100), 1)
+    # Set the PLC measurement parameters
+    serverThread.setLnVal('MMXU1$MX$Hz$mag$f', num1)
+    serverThread.setLnVal('MMXU1$MX$TotW$mag$f', num2)
+    serverThread.setLnVal('MMXU1$MX$PhV$phsA$cVal$mag$f', num1+num2)
+    rst = (num1 + num2) <= 100
+    serverThread.setLnVal('XCBR1$CO$Pos$ctlVal', rst)
+    # get the client set GGIO parameters
+    ggio1 = serverThread.getLnVal('GGIO1$MX$AnIn1$mag$f')
+    ggio2 = serverThread.getLnVal('GGIO1$SP$IntSP1$setVal')
+    serverThread.setLnVal('GGIO1$SP$AnSP1$setMag$f', ggio1[1]+ggio2[1])
+    time.sleep(0.2)
+```
+
+#### 4.3 Implement the HMI Connector Module
+
+To init the client as shown below and call the connect function to link to the PLC Simulator:
+
+```python
+print("[_] Init the IEC61850MMS client")
+client = mmsComm.Iec61850MmsClient('127.0.0.1', 102)
+client.connect()
+domanName = client.get_domains()
+```
+
+For the data read and set control call the related function as shown below:
+
+```python
+print("[_] Test verify the PLC internal logic")
+val1 = client.read('IED1LD0', 'MMXU1$MX$Hz$mag$f')
+showTestResult('float', val1[0], 'client read measurement : MMXU1$MX$Hz$mag$f')
+val2 = client.read('IED1LD0', 'MMXU1$MX$TotW$mag$f')
+showTestResult('float', val2[0], 'client read measurement : MMXU1$MX$TotW$mag$f')
+val3 = client.read('IED1LD0', 'MMXU1$MX$PhV$phsA$cVal$mag$f')
+showTestResult('float', val3[0], 'client read measurement : MMXU1$MX$PhV$phsA$cVal$mag$f')
+showTestResult(round(val1[1]+val2[1], 1) , round(val3[1], 1), 'client read measurement : MMXU1$MX$PhV$phsA$cVal$mag$f')
+val4 = client.read('IED1LD0', 'XCBR1$CO$Pos$ctlVal')
+showTestResult(('boolean',val1[1]+val2[1]<=100) , val4, 'client read control : XCBR1$CO$Pos$ctlVal')
+print("[_] Test verify the PLC internal logic")
+num1 = round(random.uniform(0, 100), 1)
+client.write('IED1LD0', 'GGIO1$MX$AnIn1$mag$f', 'float', num1)
+num2 = random.randint(0, 100)
+client.write('IED1LD0', 'GGIO1$SP$IntSP1$setVal', 'int', num2)
+time.sleep(2)
+val5 = client.read('IED1LD0', 'GGIO1$SP$AnSP1$setMag$f')
+showTestResult(round(num1+num2, 1), round(val5[1], 1), 'client read control : XCBR1$CO$Pos$ctlVal')
+```
 
 
-Related Reference : 
+
+------
+
+### 5. Related Reference 
 
 - https://softwaretoolbox.com/resources/what-is-iec61850
 - https://www.typhoon-hil.com/documentation/typhoon-hil-software-manual/References/iec_61850_mms_protocol.html
+- https://github.com/LiuYuancheng/PLC_and_RTU_Simulator
 
+
+
+------
+
+> last edit by LiuYuancheng (liu_yuan_cheng@hotmail.com) by 12/05/2026 if you have any problem, please send me a message. 
