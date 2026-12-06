@@ -19,6 +19,23 @@ The implementation consists of two main components:
 
 [TOC]
 
+- [Python Virtual PLC/IED Simulator With IEC 61850 MMS Communication Support for OT Cyber Twin Development](#python-virtual-plc-ied-simulator-with-iec-61850-mms-communication-support-for-ot-cyber-twin-development)
+    + [1. Project Introduction](#1-project-introduction)
+      - [1.1 MMS Client-Server for Cyber Twin](#11-mms-client-server-for-cyber-twin)
+      - [1.2 Lib Main Features and Functions](#12-lib-main-features-and-functions)
+    + [2. IEC 61850 MMS Protocol Background Knowledge](#2-iec-61850-mms-protocol-background-knowledge)
+      - [2.1 IEC 61850 MMS Protocol Packet Structure](#21-iec-61850-mms-protocol-packet-structure)
+      - [2.2 IEC 61850 MMS Data Object Structure](#22-iec-61850-mms-data-object-structure)
+    + [3. Design of Virtual IEC61850 MMS PLC Simulator](#3-design-of-virtual-iec61850-mms-plc-simulator)
+      - [3.1 Main MMS Basic Function Modules Design](#31-main-mms-basic-function-modules-design)
+      - [3.2 MMS Client and Server Module Design](#32-mms-client-and-server-module-design)
+      - [3.3 PLC Simulator Framework Cyber-Twin Integration](#33-plc-simulator-framework-cyber-twin-integration)
+    + [4. Use and Configuration Example](#4-use-and-configuration-example)
+      - [4.1 Python Modules and Example Programs](#41-python-modules-and-example-programs)
+      - [4.2 Implement the PLC  Module](#42-implement-the-plc--module)
+      - [4.3 Implement the HMI Connector Module](#43-implement-the-hmi-connector-module)
+    + [5. Related Reference](#5-related-reference)
+
 ------
 
 ### 1. Project Introduction
@@ -185,7 +202,7 @@ The server class provides the external server interface, it stand up a fake IED 
 
 | Method                           | Function                                                     |
 | -------------------------------- | ------------------------------------------------------------ |
-| `addModel()`                     | Register an IED and initialize standard attributes (iedName, venderName='IDE_Simulator', version='0.0.1', state=1) |
+| `addModel()`                     | Register an IED and initialize standard attributes (iedName, vendorName='IDE_Simulator', version='0.0.1', state=1) |
 | `addLogicNode()`                 | Add an IED variable (iedName, item, mms_type, value, writable=False) |
 | `startService()`/`stopService()` | Start/Stop the MMS server.                                   |
 | `getIDEModelObj()`               | Retrieve the internal IED model                              |
@@ -270,7 +287,9 @@ The IEC 61850 MMS PLC Simulator Framework has been integrated into my **Power Gr
 
 ![](doc/img/s_09.png)
 
-#### 4.2 Python Modules and Example Programs
+BESS system in cyber twin : https://www.linkedin.com/pulse/design-battery-energy-storage-systembess-power-grid-ot-yuancheng-liu-ytbsc
+
+#### 4.1 Python Modules and Example Programs
 
 The project provides several Python modules and baseline test programs. The below examples demonstrate how to initialize the MMS communication library, implement a virtual PLC/IED server, and develop an HMI connector to read and write device parameters.
 
@@ -288,7 +307,7 @@ The project provides several Python modules and baseline test programs. The belo
 
 To embed an IEC 61850 MMS server into the virtual PLC program. In this example, the MMS server runs in a separate Python thread, while the main PLC thread executes the control logic.
 
-**4.3.1 Initialize the IEC 61850 MMS Server**
+**4.2.1 Initialize the IEC 61850 MMS Server**
 
 The first step is to create a server thread and initialize the MMS server instance. The example below creates a logical device named `IED1LD0`, identifies the simulated device as `WAGO_PFC200`, and registers its data attributes using the predefined `DEFAULT_MODEL` dictionary.
 
@@ -298,7 +317,7 @@ class Iec61850MmsServerThread(threading.Thread):
         threading.Thread.__init__(self)
         self.server = mmsComm.Iec61850MmsServer(host=str(ip), port=int(port))
         self.modelName = 'IED1LD0'
-        self.server.addModel(self.modelName, venderName='WAGO_PFC200')
+        self.server.addModel(self.modelName, vendorName='WAGO_PFC200')
         # Add all the parameters
         for item, (mmsType, initVal, writable) in DEFAULT_MODEL[self.modelName].items():
             self.server.addLogicNode(self.modelName, item, mmsType, initVal, writable)
@@ -313,7 +332,7 @@ class Iec61850MmsServerThread(threading.Thread):
         self.server.setParamterVal(self.modelName, itemName, val)
 ```
 
-**4.3.2 Execute the PLC Control Logic**
+**4.2.2 Execute the PLC Control Logic**
 
 After initializing the server thread, the PLC simulator can start its main execution loop. In a real Cyber Twin deployment, the input measurements would be obtained from the Physical World Simulator through the simulated process bus. For this simplified example, random values are generated to represent simulated electrical measurements.
 
@@ -346,7 +365,11 @@ while True:
 
 #### 4.3 Implement the HMI Connector Module
 
-To init the client as shown below and call the connect function to link to the PLC Simulator:
+The HMI connector acts as an IEC 61850 MMS client. It establishes an association with the virtual PLC server and provides functions to discover the available logical devices, read measurement values and write parameters.
+
+**4.3.1 Initialize the MMS Client and Connect to the PLC**
+
+The following example initializes the MMS client and connects to the local PLC simulator listening on TCP port 102.
 
 ```python
 print("[_] Init the IEC61850MMS client")
@@ -355,7 +378,9 @@ client.connect()
 domanName = client.get_domains()
 ```
 
-For the data read and set control call the related function as shown below:
+**4.4.2 Read and Write PLC Measurement and Status Parameters**
+
+The `read()` function allows the HMI client to retrieve the current value of a specified data attribute from the PLC server. In addition to reading data, the HMI client can write values to attributes that have been configured as writable in the server's data model. The data read and write function call example is shown below:
 
 ```python
 print("[_] Test verify the PLC internal logic")
